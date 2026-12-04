@@ -1,0 +1,34 @@
+{
+  "expo": {
+    "name": "Motel Bola de Pelos",
+    "slug": "motel-bola-de-pelos",
+    "scheme": "motel",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FDFBF8"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "mx.motel.boladepelos"
+    },
+    "android": {
+      "package": "mx.motel.boladepelos",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#251044"
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "name": "Motel Bola de Pelos",
+      "shortName": "Bola de Pelos",
+      "favicon": "./assets/icon.png"
+    },
+    "plugins": ["expo-secure-store"]
+  }
+}

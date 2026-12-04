@@ -1,0 +1,33 @@
+{
+  "name": "motel-bola-de-pelos",
+  "private": true,
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n API,EXPO \"npm run dev -w server\" \"npm run web -w client\"",
+    "build": "npm run build -w client",
+    "test": "npm test -w server",
+    "typecheck": "npm run typecheck -w client",
+    "db:init": "npm run db:init -w server",
+    "start": "npm start -w server",
+    "android": "npm run android -w client",
+    "ios": "npm run ios -w client",
+    "test:integration": "node server/scripts/smoke-test.js",
+    "format": "prettier --write client server database README.md package.json docker-compose.yml",
+    "format:check": "prettier --check client server README.md package.json docker-compose.yml"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "prettier": "^3.10.1"
+  },
+  "overrides": {
+    "@expo/fingerprint": {
+      "minimatch": "^11.0.10"
+    },
+    "workbox-build": {
+      "glob": "^15.0.0"
+    }
+  }
+}

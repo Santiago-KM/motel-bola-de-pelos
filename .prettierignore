@@ -1,0 +1,8 @@
+node_modules
+client/dist
+client/dist-native-check
+client/.expo
+package-lock.json
+database/*.sql
+**/.env
+**/.env.example
