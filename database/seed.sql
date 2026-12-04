@@ -1,4 +1,4 @@
--- Ejecutar mediante npm run db:init para generar hashes bcrypt de usuarios demo.
+-- Catálogo PostgreSQL de referencia; ya está incluido en la migración inicial de Supabase.
 INSERT INTO habitaciones (nombre,descripcion,servicios,capacidad,tarifa_hora,foto_url) VALUES
 ('Suite Aurora','Descansa en un espacio cálido con cama king size.',jsonb_build_array('Wi-Fi','Aire acondicionado','TV'),2,180,'https://images.unsplash.com/photo-1611892440504-42a792e24d32?w=900'),
 ('Suite Luna','Privacidad y comodidad con tina de hidromasaje.',jsonb_build_array('Jacuzzi','Wi-Fi','TV'),2,250,'https://images.unsplash.com/photo-1590490360182-c33d57733427?w=900'),

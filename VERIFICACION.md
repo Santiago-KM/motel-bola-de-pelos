@@ -10,6 +10,8 @@ Actualización: 3 de diciembre de 2026, America/Mexico_City.
 - `npm run test:integration`: aprobado contra **Supabase remoto**, con login real, ocho habitaciones, cotización, descuento grupal y dos reservas simultáneas para un mismo periodo: una creada (201) y otra rechazada (409).
 - Se comprobaron acceso por propiedad (403), rol del panel (403/200), confirmación y cancelación; las reservas grupales requieren verificación y las cotizaciones del personal usan el perfil del cliente dueño.
 - Los registros de la prueba se eliminan al finalizar.
+- La publicación de GitHub Actions terminó correctamente. Se abrió la URL pública y se verificaron Home, el catálogo de ocho habitaciones y el login de Cliente Demo desde el navegador.
+- La exportación final de Android e iOS generó ambos bundles Hermes correctamente, incluidos los módulos de cámara y notificaciones. No se generaron binarios firmados.
 
 ## Datos y seguridad
 
