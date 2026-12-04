@@ -39,12 +39,8 @@ app.use("/api", async (req, res) => {
 });
 app.use((req, res) => res.status(404).json({ error: "Ruta no encontrada" }));
 app.use((err, req, res, next) =>
-  res
-    .status(err.status || 500)
-    .json({
-      error:
-        err.status === 413
-          ? "Solicitud demasiado grande"
-          : "Solicitud inválida",
-    }),
+  res.status(err.status || 500).json({
+    error:
+      err.status === 413 ? "Solicitud demasiado grande" : "Solicitud inválida",
+  }),
 );
