@@ -174,6 +174,7 @@ function Application() {
           }}
         >
           <Stack.Navigator
+            initialRouteName="Home"
             screenOptions={{
               headerStyle: { backgroundColor: colors.background },
               headerTintColor: colors.ink,
