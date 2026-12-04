@@ -1,5 +1,12 @@
 import assert from "node:assert/strict";
-const base = process.env.TEST_API_URL || "http://localhost:3001/api";
+import { readFileSync, existsSync } from "node:fs";
+const privateFile = new URL("../../tmp/bootstrap.json", import.meta.url);
+const secrets = existsSync(privateFile)
+  ? JSON.parse(readFileSync(privateFile, "utf8"))
+  : {};
+const base =
+  process.env.TEST_API_URL ||
+  "https://ietisjrbwvqnfszrekpx.supabase.co/functions/v1/motel-api";
 async function call(path, method = "GET", body, token) {
   const r = await fetch(base + path, {
     method,
@@ -14,7 +21,10 @@ async function call(path, method = "GET", body, token) {
 const login = async (correo) => {
   const r = await call("/auth/login", "POST", {
     correo,
-    password: "DemoMotel2026!",
+    password:
+      correo === "admin@motel.test"
+        ? process.env.TEST_ADMIN_PASSWORD || secrets.admin
+        : "DemoMotel2026!",
   });
   assert.equal(r.status, 200, JSON.stringify(r.data));
   return r.data.token;

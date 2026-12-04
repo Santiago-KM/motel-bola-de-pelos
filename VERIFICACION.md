@@ -1,32 +1,26 @@
-# Verificación de la entrega
+# Verificación de Equipo 2 Pollo Asado
 
-Fecha: 1 de diciembre de 2026, America/Mexico_City.
+Actualización: 3 de diciembre de 2026, America/Mexico_City.
 
-## Compilación y tipos
+## Pruebas de la migración
 
-- Dependencias instaladas y `package-lock.json` generado.
-- `npm run typecheck`: correcto, sin errores TypeScript.
-- `npm run build`: correcto. Expo exporta la aplicación web y Workbox precachea 19 archivos; manifest e iconos incluidos.
-- `npm exec -w client -- expo export --platform android --platform ios --output-dir dist-native-check`: correcto. Se generaron bundles Hermes para Android e iOS; esta comprobación no sustituye probarlos en un teléfono.
-- Se usa Expo SDK 58 con sus versiones de módulos nativos compatibles. Las excepciones de dependencias de build están declaradas en `overrides` en la raíz.
+- `npm test`: 13 pruebas aprobadas de precios, descuentos, traslapes, validaciones HTTP, rechazo de tokens falsos y preflight CORS.
+- `npm run typecheck`: sin errores.
+- `npm run build`: exportación web correcta y generación de service worker Workbox, manifest e iconos.
+- `npm run test:integration`: aprobado contra **Supabase remoto**, con login real, ocho habitaciones, cotización, descuento grupal y dos reservas simultáneas para un mismo periodo: una creada (201) y otra rechazada (409).
+- Se comprobaron acceso por propiedad (403), rol del panel (403/200), confirmación y cancelación; las reservas grupales requieren verificación y las cotizaciones del personal usan el perfil del cliente dueño.
+- Los registros de la prueba se eliminan al finalizar.
 
-## Pruebas automatizadas
+## Datos y seguridad
 
-- `npm test`: 11 pruebas aprobadas (precios, descuentos, validación, traslapes, errores HTTP y acceso anónimo).
-- `npm run test:integration`: aprobado contra MySQL 8 real en el contenedor del proyecto.
-- La prueba integrada cubre login, ocho habitaciones, cotización general y grupal, dos peticiones concurrentes al mismo cuarto y periodo (201 y 409), propiedad de reservas, permisos del panel, confirmación y cancelación.
-- También comprueba que recepción/administración cotizan con el perfil del dueño de la reserva y que una reserva grupal no puede confirmarse sin verificar acompañantes.
-- Los registros creados por la prueba integrada se eliminan al terminar; los datos iniciales permanecen.
-- La prueba integrada requiere API y MySQL iniciados, cuentas demo y las ocho habitaciones del seed. Se debe ejecutar únicamente en desarrollo.
+PostgreSQL y Auth de Supabase sustituyen MySQL y JWT propios. RLS está habilitado, el acceso directo de roles públicos está revocado y los RPC están restringidos a service_role. Las cuentas normales nunca reciben permisos administrativos desde metadatos.
 
-## Revisión visual
+El asesor de Supabase informa RLS sin políticas en cinco tablas: es deliberado para negar acceso directo y usar la API autorizada. También informa que la protección de contraseñas filtradas de Auth no está habilitada. Esta configuración se administra en el proyecto y debe revisarse antes de usar datos reales: [guía de contraseñas de Supabase](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection).
 
-Se abrió la versión compilada en localhost:4173. Se comprobaron inicio, formulario de acceso, login de administrador, panel con ocupación real y formulario de edición de habitación. La sesión de prueba se cerró después.
+Las credenciales del personal y los entregables con matrículas permanecen fuera del repositorio público. Las cuentas cliente/docente/estudiante compartidas solo sirven para demostración.
 
-## Seguridad de dependencias
+## Alcance de la comprobación
 
-`npm audit`: cero vulnerabilidades al cerrar la verificación. El resultado completo se conserva en `npm-audit.json`. Esto corresponde al árbol y la base de avisos consultados durante la entrega.
+La cámara y las notificaciones se implementaron con solicitud de permiso iniciada por el usuario. Requieren comprobación en un teléfono y navegador compatibles; no se afirma haber capturado imágenes de un dispositivo físico ni haber aceptado permisos del usuario.
 
-## Límites
-
-No se certifica una puntuación Lighthouse ni instalación en un dispositivo físico. El README contiene los pasos para probar instalación, actualizaciones y desconexión. La compilación web y su service worker se generaron correctamente; el modo avión y la instalación nativa requieren comprobación adicional en el dispositivo de destino. No se generaron APK, AAB ni IPA firmados.
+La instalación PWA, el modo offline en un teléfono y la grabación de los MP4 individuales se deben evidenciar durante la presentación. No se atribuye una puntuación Lighthouse no medida. Los datos de diagnóstico del reporte académico son simulados, identificados como tales.

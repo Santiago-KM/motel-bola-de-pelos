@@ -15,12 +15,13 @@
     "android": "npm run android -w client",
     "ios": "npm run ios -w client",
     "test:integration": "node server/scripts/smoke-test.js",
-    "format": "prettier --write client server database README.md package.json docker-compose.yml",
-    "format:check": "prettier --check client server README.md package.json docker-compose.yml"
+    "format": "prettier --write client server supabase/functions README.md VERIFICACION.md package.json",
+    "format:check": "prettier --check client server supabase/functions README.md VERIFICACION.md package.json"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",
-    "prettier": "^3.10.1"
+    "prettier": "^3.10.1",
+    "supabase": "3.5.0"
   },
   "overrides": {
     "@expo/fingerprint": {

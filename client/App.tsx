@@ -21,6 +21,7 @@ import {
   BookingFormScreen,
 } from "./src/screens/BookingScreens";
 import { AdminScreen } from "./src/screens/admin/AdminScreen";
+import { DeviceScreen } from "./src/screens/DeviceScreen";
 import { Routes } from "./src/types";
 import { colors, styles as s } from "./src/theme";
 const Stack = createNativeStackNavigator<Routes>();
@@ -82,6 +83,11 @@ function Application() {
             )}
           </View>
           <View style={[s.row, compact && !menu && { display: "none" }]}>
+            <Button
+              title="Mi dispositivo"
+              secondary
+              onPress={() => nav.isReady() && nav.navigate("Device")}
+            />
             <Button
               title="Inicio"
               secondary
@@ -148,6 +154,10 @@ function Application() {
           linking={{
             prefixes: ["motel://"],
             config: {
+              path: (process.env.EXPO_PUBLIC_BASE_PATH || "").replace(
+                /^\//,
+                "",
+              ),
               screens: {
                 Home: "",
                 Rooms: "habitaciones",
@@ -158,6 +168,7 @@ function Application() {
                 Bookings: "reservaciones",
                 BookingForm: "reservar/:roomId",
                 Admin: "admin",
+                Device: "dispositivo",
               },
             },
           }}
@@ -169,6 +180,11 @@ function Application() {
               contentStyle: { backgroundColor: colors.background },
             }}
           >
+            <Stack.Screen
+              name="Device"
+              component={DeviceScreen}
+              options={{ title: "Mi dispositivo" }}
+            />
             <Stack.Screen
               name="Home"
               component={HomeScreen}

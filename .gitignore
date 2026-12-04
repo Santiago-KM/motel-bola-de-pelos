@@ -5,4 +5,9 @@ dist/
 dist-native-check/
 coverage/
 *.log
+tmp/
+output/
+supabase/.temp/
+supabase/.branches/
+.env.*.local
 .DS_Store

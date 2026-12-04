@@ -1,28 +1,68 @@
-import { test, after } from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
-import request from "supertest";
-process.env.JWT_SECRET = "test-only-secret-with-at-least-thirty-two-characters";
-const { app } = await import("../src/app.js");
-const { db } = await import("../src/config/database.js");
-after(() => db.end());
-test("ruta inexistente responde JSON 404", async () => {
-  const r = await request(app).get("/api/no-existe");
-  assert.equal(r.status, 404);
-  assert.match(r.body.error, /Ruta/);
+import { handler } from "../../supabase/functions/motel-api/handler.ts";
+const db = () => ({
+  rpc: async (name, args) => ({
+    data:
+      args.operation === "health"
+        ? { ok: true }
+        : args.operation === "auth_limit"
+          ? { allowed: true }
+          : [],
+    error: null,
+  }),
+});
+const auth = () => ({
+  auth: {
+    getUser: async () => ({
+      data: { user: null },
+      error: { message: "invalid" },
+    }),
+  },
+});
+const request = (path, method = "GET", body) =>
+  new Request("https://example.com/motel-api" + path, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+test("health responde JSON remoto", async () => {
+  const r = await handler(request("/health"), db, auth);
+  assert.equal(r.status, 200);
+  assert.equal((await r.json()).ok, true);
 });
 test("reservaciones requieren autenticación", async () => {
-  const r = await request(app).get("/api/reservaciones");
+  const r = await handler(request("/reservaciones"), db, auth);
   assert.equal(r.status, 401);
 });
-test("login valida datos antes de consultar MySQL", async () => {
-  const r = await request(app)
-    .post("/api/auth/login")
-    .send({ correo: "incorrecto" });
+test("login valida datos antes de autenticar", async () => {
+  const r = await handler(
+    request("/auth/login", "POST", { correo: "incorrecto" }),
+    db,
+    auth,
+  );
   assert.equal(r.status, 400);
 });
 test("disponibilidad rechaza periodo inválido", async () => {
-  const r = await request(app).get(
-    "/api/habitaciones/disponibles?entrada=mal&salida=mal&huespedes=0",
+  const r = await handler(
+    request("/habitaciones/disponibles?entrada=mal&salida=mal&huespedes=0"),
+    db,
+    auth,
   );
   assert.equal(r.status, 400);
+});
+test("token falso se rechaza", async () => {
+  const r = await handler(
+    new Request("https://example.com/motel-api/reservaciones", {
+      headers: { Authorization: "Bearer falso" },
+    }),
+    db,
+    auth,
+  );
+  assert.equal(r.status, 401);
+});
+test("preflight habilita métodos de la API", async () => {
+  const r = await handler(request("/habitaciones", "OPTIONS"), db, auth);
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get("Access-Control-Allow-Methods"), /PATCH/);
 });

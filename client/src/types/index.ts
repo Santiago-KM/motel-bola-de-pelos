@@ -1,5 +1,5 @@
 export type User = {
-  id_usuario: number;
+  id_usuario: string;
   nombre: string;
   correo: string;
   rol: "cliente" | "recepcion" | "admin";
@@ -59,4 +59,5 @@ export type Routes = {
   Bookings: undefined;
   BookingForm: { roomId: number; booking?: Booking };
   Admin: undefined;
+  Device: undefined;
 };

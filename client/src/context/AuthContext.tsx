@@ -6,7 +6,7 @@ import {
   ReactNode,
 } from "react";
 import { api, clearPrivateCache, onSessionExpired } from "../services/api";
-import { tokenStore } from "../services/api/storage";
+import { tokenStore, refreshStore } from "../services/api/storage";
 import { User } from "../types";
 const Context = createContext<{
   user: User | null;
@@ -34,18 +34,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })();
   }, []);
   const login = async (data: any, register = false) => {
-    const session = await api<{ token: string; user: User }>(
-      register ? "/auth/registro" : "/auth/login",
-      "POST",
-      data,
-    );
+    const session = await api<{
+      token: string;
+      refresh_token: string;
+      user: User;
+      message?: string;
+    }>(register ? "/auth/registro" : "/auth/login", "POST", data);
+    if (!session.token)
+      throw new Error(
+        session.message || "Confirma tu cuenta por correo antes de ingresar.",
+      );
     await clearPrivateCache();
     await tokenStore.set(session.token);
+    await refreshStore.set(session.refresh_token);
     setUser(session.user);
     await api("/auth/me");
   };
   const logout = async () => {
+    try {
+      await api("/auth/logout", "POST");
+    } catch {}
     await tokenStore.remove();
+    await refreshStore.remove();
     await clearPrivateCache();
     setUser(null);
   };

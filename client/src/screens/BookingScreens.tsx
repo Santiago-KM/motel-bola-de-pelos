@@ -16,6 +16,7 @@ import { useAuth } from "../context/AuthContext";
 import { useOnline } from "../context/NetworkContext";
 import { useResource } from "../hooks/useResource";
 import { api } from "../services/api";
+import { notify } from "../services/notifications";
 import {
   bookingSchema,
   localISO,
@@ -87,6 +88,12 @@ export function BookingFormScreen({
         old ? "PUT" : "POST",
         payload(),
       );
+      void notify(
+        "Reservación guardada",
+        old
+          ? "Los cambios en tu reservación se guardaron."
+          : "Tu reservación quedó pendiente de confirmación por recepción.",
+      ).catch(() => {});
       navigation.navigate("Bookings");
     } catch (e) {
       setError(errorMessage(e));

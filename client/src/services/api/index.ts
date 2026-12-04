@@ -1,5 +1,34 @@
-import { storage, tokenStore } from "./storage";
-const base = process.env.EXPO_PUBLIC_API_URL || "http://localhost:3001/api";
+import { storage, tokenStore, refreshStore } from "./storage";
+export const base =
+  process.env.EXPO_PUBLIC_API_URL ||
+  "https://ietisjrbwvqnfszrekpx.supabase.co/functions/v1/motel-api";
+let refreshing: Promise<boolean> | null = null;
+async function refreshSession() {
+  if (refreshing) return refreshing;
+  refreshing = (async () => {
+    const refresh_token = await refreshStore.get();
+    if (!refresh_token) return false;
+    try {
+      const r = await fetch(base + "/auth/refresh", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh_token }),
+      });
+      if (!r.ok) return false;
+      const d = await r.json();
+      await tokenStore.set(d.token);
+      await refreshStore.set(d.refresh_token);
+      return true;
+    } catch {
+      return false;
+    }
+  })();
+  try {
+    return await refreshing;
+  } finally {
+    refreshing = null;
+  }
+}
 let online = true,
   expired: () => void = () => {};
 export function setOnline(value: boolean) {
@@ -16,6 +45,7 @@ export async function api<T = any>(
   path: string,
   method = "GET",
   body?: unknown,
+  retry = true,
 ): Promise<T> {
   const token = await tokenStore.get();
   const cacheKey = (token ? "motel.private." : "motel.public.") + path;
@@ -59,7 +89,10 @@ export async function api<T = any>(
     );
   }
   if (response.status === 401 && token) {
+    if (retry && (await refreshSession()))
+      return api<T>(path, method, body, false);
     await tokenStore.remove();
+    await refreshStore.remove();
     await clearPrivateCache();
     expired();
   }

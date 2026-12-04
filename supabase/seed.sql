@@ -1,0 +1,1 @@
+-- El catálogo de demostración se inserta en la migración inicial. Las cuentas se crean con npm run db:init y credenciales administrativas locales.

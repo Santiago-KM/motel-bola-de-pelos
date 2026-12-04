@@ -1,0 +1,5 @@
+project_id = "motel-bola-de-pelos"
+
+[functions.motel-api]
+# Rutas públicas (login/catálogo) y privadas en una API; getUser verifica cada JWT privado.
+verify_jwt = false

@@ -1,192 +1,172 @@
 # Motel Bola de Pelos
 
-Aplicación de reservación y administración con **React Native + TypeScript + Expo**, navegación nativa, API Express y MySQL 8. El mismo cliente funciona en Android, iOS y web mediante React Native Web. La versión web incluye manifest, Workbox, instalación y consulta offline.
+PWA académica de reservaciones con **React Native, TypeScript, Expo y Supabase**. Proyecto de **Equipo 2: Pollo Asado**, IDGS 10-A. Interfaz en español; sin pagos ni facturación.
 
-## Estructura
+- **Aplicación pública:** https://santiago-km.github.io/motel-bola-de-pelos/
+- **Repositorio:** https://github.com/Santiago-KM/motel-bola-de-pelos
+- **Estado de API:** https://ietisjrbwvqnfszrekpx.supabase.co/functions/v1/motel-api/health
+
+## Arquitectura
 
 ```text
-client/
-  App.tsx                     Proveedores y navegación
-  index.ts                    Entrada de Expo para el monorepo
-  assets/                     Identidad e icono nativo
-  public/                     Manifest e iconos web
-  scripts/                    Generación de iconos y build PWA
-  src/
-    components/               Controles reutilizables, confirmaciones y PWA
-    context/                  Sesión y conexión
-    hooks/                    Conexión y carga de recursos
-    screens/                  Inicio, acceso, habitaciones y reservaciones
-      admin/                  Panel y formularios de administración
-    services/
-      api/                    Cliente HTTP, token y almacenamiento
-      validation.ts           Validaciones de formularios y fechas
-    theme/                    Paleta y estilos React Native
-    types/                    Tipos y rutas
-server/
-  scripts/init-db.js           Instalación segura de BD y usuarios demo
-  src/
-    config/                   Entorno y pool MySQL
-    domain/                   Esquemas y reglas puras de precios
-    middleware/               JWT y autorización por roles
-    routes/                   Endpoints REST
-    services/                 Transacciones y estados de reservación
-    app.js                    Express y errores centralizados
-    index.js                  Inicio y apagado del servidor
-  tests/                      Pruebas de reglas y HTTP
-database/
-  schema.sql                  Tablas, índices, restricciones y relaciones
-  seed.sql                    Habitaciones y promociones
-docker-compose.yml            MySQL local con volumen persistente
-package.json                  Workspaces y comandos conjuntos
+client/                         Cliente React Native para Android, iOS y web
+  src/components/               Campos accesibles, botones, confirmaciones y PWA
+  src/context/                  Sesión y estado de conexión
+  src/hooks/                    Red y carga de recursos
+  src/screens/                  Inicio, acceso, catálogo, reservas y dispositivo
+    admin/                      Gestión de habitaciones, promociones y usuarios
+  src/services/api/             HTTP centralizado, caché y almacenamiento seguro
+  src/services/notifications.ts Notificaciones locales consentidas
+  src/theme/                    Colores y estilos
+  src/types/                    Tipos y navegación
+  public/                       Manifest e iconos instalables
+  scripts/                      Build PWA con Workbox e iconos
+server/                         Proxy Express opcional para desarrollo
+  src/domain/                   Reglas de precios de referencia y pruebas puras
+  src/config/                   Entorno del proxy
+  scripts/                      Prueba remota e inicialización administrativa
+  tests/                        Pruebas unitarias y de HTTP
+supabase/
+  functions/motel-api/           API REST alojada en Edge Functions
+  migrations/                   Historial SQL reproducible
+  config.toml                   Configuración de funciones
+database/                       Esquema PostgreSQL y catálogo de referencia
+.github/workflows/              Verificación y publicación de GitHub Pages
+output/                         Entregables personales y accesos; excluido de Git
 ```
 
-## Requisitos
+Los datos remotos y la autenticación residen en **Supabase PostgreSQL + Auth**. La API desplegada valida cada JWT con `getUser`, obtiene el rol desde `usuarios` y llama funciones SQL transaccionales. `service_role` existe únicamente dentro del servidor de Supabase; no se envía al cliente. Las tablas tienen RLS habilitado y permisos directos de `anon` y `authenticated` revocados: el acceso pasa por la API que valida identidad, rol y propiedad. Las funciones RPC solo son ejecutables por `service_role`.
 
-- Node.js 24.3 o posterior y npm.
-- MySQL 8, instalado directamente o con Docker Desktop iniciado.
-- Expo Go compatible con el SDK configurado o una compilación de desarrollo para Android/iOS. El simulador iOS y las compilaciones locales para iOS necesitan macOS y Xcode; en Windows se puede probar web y Android.
+El cliente web está alojado con HTTPS en GitHub Pages. No depende de que la computadora del equipo esté encendida. Android e iOS usan el mismo código React Native; las pruebas de bundles no equivalen a una prueba física o a un binario firmado.
 
-## Instalación
+## Ejecutar
 
-Desde la raíz, en PowerShell:
+Requisitos: Node.js 24, npm y acceso a internet para la API. No se necesita MySQL ni Docker para usar el proyecto publicado.
 
 ```powershell
-npm install
-Copy-Item server/.env.example server/.env
+npm ci
 Copy-Item client/.env.example client/.env
-```
-
-Edita `server/.env`: reemplaza `JWT_SECRET` con un secreto aleatorio de al menos 32 caracteres y configura MySQL. Los `.env` locales están excluidos de Git. Para generar un secreto: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`.
-
-```powershell
-docker compose up -d mysql
-docker compose ps
-npm run db:init
 npm run dev
 ```
 
-Espera a que MySQL esté `healthy` antes de inicializar. El cliente abre en [localhost:8081](http://localhost:8081) y la API en [localhost:3001/api/health](http://localhost:3001/api/health). El inicializador aplica `schema.sql`, `seed.sql` y genera hashes bcrypt para las cuentas demo; rechaza una base con tablas existentes para evitar sobrescribir datos. Sin Docker, crea primero una base vacía `motel` con `utf8mb4`, otorga permisos al usuario y configura sus credenciales.
-
-En terminales independientes también puedes ejecutar:
-
-```powershell
-npm run dev -w server
-npm run start -w client
-```
-
-Escanea el QR de Expo con un dispositivo compatible, o usa `npm run android`. En un dispositivo físico, `localhost` se refiere al teléfono: cambia `EXPO_PUBLIC_API_URL` en `client/.env` por `http://IP_LAN_DE_TU_PC:3001/api` y reinicia Expo. La computadora y el teléfono deben compartir red. Para web desde otra dirección, añádela a `CORS_ORIGINS`.
+Expo web abre en `http://localhost:8081`. El proxy opcional escucha en `http://localhost:3001/api`. El cliente usa directamente Supabase por defecto. Para iniciar solo el cliente: `npm run web -w client`; para Android: `npm run android`; para iOS se requiere macOS/Xcode o un dispositivo compatible con Expo.
 
 ## Variables
 
-| Archivo     | Variable                                        | Uso                                              |
-| ----------- | ----------------------------------------------- | ------------------------------------------------ |
-| server/.env | PORT, HOST                                      | Puerto y dirección de escucha; 3001 y 0.0.0.0    |
-| server/.env | DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME | Conexión MySQL                                   |
-| server/.env | JWT_SECRET                                      | Firma de tokens, mínimo 32 caracteres            |
-| server/.env | CORS_ORIGINS                                    | Orígenes web permitidos, separados por coma      |
-| client/.env | EXPO_PUBLIC_API_URL                             | URL pública de la API; no debe contener secretos |
+| Variable                                | Ubicación        | Uso                                                        |
+| --------------------------------------- | ---------------- | ---------------------------------------------------------- |
+| EXPO_PUBLIC_API_URL                     | client/.env      | URL pública de Edge Functions                              |
+| EXPO_PUBLIC_BASE_PATH                   | client/.env o CI | Vacía localmente; `/motel-bola-de-pelos` para GitHub Pages |
+| PORT, HOST                              | server/.env      | Puerto y dirección del proxy opcional                      |
+| CORS_ORIGINS                            | server/.env      | Orígenes web del proxy, separados por comas                |
+| SUPABASE_API_URL                        | server/.env      | API a la que reenvía Express                               |
+| SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY | server/.env      | Solo para inicializar cuentas en un proyecto propio        |
 
-La conexión MySQL local permite la recuperación de la clave pública (`DB_ALLOW_PUBLIC_KEY_RETRIEVAL=true`). Para una base remota, usa `false` y configura `DB_SSL_CA` con la ruta al certificado CA; la API verifica el certificado del servidor.
+No publiques `.env`, contraseñas del personal, tokens, `service_role` ni archivos de `output/` o `tmp/`. Las variables `EXPO_PUBLIC_` se incluyen en el bundle y solo pueden contener información pública.
 
-## Cuentas de demostración
+## Demostración
 
-Todas usan `DemoMotel2026!`. Solo para desarrollo.
+En el sitio académico se pueden usar `cliente@motel.test`, `docente@motel.test` o `estudiante@motel.test` con contraseña `DemoMotel2026!`. Esas cuentas contienen exclusivamente datos de demostración y son compartidas: no introduzcas información personal. Las contraseñas de administración y recepción se entregan privadamente en `output/ACCESOS-DEMOSTRACION.txt`.
 
-| Correo                | Rol       | Tipo                |
-| --------------------- | --------- | ------------------- |
-| admin@motel.test      | admin     | general             |
-| recepcion@motel.test  | recepcion | general             |
-| docente@motel.test    | cliente   | docente validado    |
-| estudiante@motel.test | cliente   | estudiante validado |
-| cliente@motel.test    | cliente   | general             |
+El registro nuevo usa Supabase Auth y puede requerir confirmación por correo. Nunca asigna permisos de personal ni valida credenciales automáticamente. Los tokens nativos se guardan en SecureStore; web utiliza almacenamiento del origen. El cliente renueva el access token con el refresh token y borra la caché privada al cerrar sesión o perder la sesión.
 
-Las cuentas nuevas nunca se registran como personal ni con credenciales validadas. Administración puede asignar roles; recepción puede verificar credenciales. El rol se consulta en MySQL en cada petición autenticada.
+## Base de datos propia
 
-## Compilación, instalación y offline
+El proyecto publicado ya está inicializado. Para otro proyecto Supabase:
+
+1. Crea el proyecto y aplica, en orden, los archivos de `supabase/migrations/` con la CLI oficial o el SQL Editor. No apliques adicionalmente `database/schema.sql` ni `database/seed.sql`: son referencias del esquema y catálogo.
+2. Despliega `supabase/functions/motel-api`. La configuración de gateway permite las rutas públicas; el handler valida identidad en todas las rutas privadas.
+3. Cambia `EXPO_PUBLIC_API_URL` a la URL de tu función.
+4. Para crear las cinco cuentas demo con la API administrativa oficial, configura `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` solo en `server/.env`, y ejecuta `npm run db:init` una sola vez sobre tu proyecto de prueba. El script genera contraseñas aleatorias de personal y las guarda en `output/`. No publiques esa clave ni ejecutes este seed sobre datos reales.
+
+Antes de usar cualquier comando de la CLI, consulta `npx supabase --help`: el comportamiento local/remoto depende de la versión. La CLI del repositorio está fijada en el lockfile.
+
+## Pruebas y compilación
 
 ```powershell
-npm run typecheck
 npm test
+npm run typecheck
 npm run build
 npm run preview -w client
 ```
 
-`build` exporta Expo para web y genera `client/dist/sw.js` con Workbox. `preview` sirve el resultado en [localhost:4173](http://localhost:4173). Expo en desarrollo no registra el service worker. Mantén la API encendida para probar el flujo completo.
+La PWA compilada se sirve en `http://localhost:4173`. Expo en desarrollo no registra un service worker. Para la prueba integrada, configura `TEST_ADMIN_PASSWORD` con el acceso privado del entorno de demostración y ejecuta `npm run test:integration`. Crea reservas de prueba, comprueba concurrencia, permisos y descuentos, y elimina sus registros al terminar. No la ejecutes en un entorno con datos reales.
 
-1. Abre la versión compilada, visita habitaciones y promociones, inicia sesión y carga Mis reservaciones.
-2. En DevTools revisa Application → Manifest y Service Workers. Usa el aviso **Instalar app** si el navegador lo permite; Safari utiliza su menú Compartir → Añadir a inicio.
-3. Activa Offline en DevTools, recarga y consulta los datos cargados. La aplicación muestra el banner Sin conexión y bloquea las escrituras. Las reservas nunca se encolan para guardarse después.
-4. Vuelve a conectar y usa Actualizar para obtener los datos actuales. Una nueva compilación muestra el aviso de actualización cuando su service worker termina de instalarse.
+Para comprobar los bundles nativos:
 
-En producción sirve `client/dist` con HTTPS y fallback de rutas a `index.html`; la API debe usar HTTPS y estar permitida en CORS. `localhost` cuenta como contexto seguro. Una IP LAN con HTTP no ofrece instalación PWA completa. Android e iOS nativos usan instalación nativa, no manifest ni service worker.
-
-El app shell se precachea. Las imágenes usan stale-while-revalidate y las consultas públicas usan network-first con caducidad. AsyncStorage conserva las últimas consultas y reservaciones para las tres plataformas. Los datos privados se purgan al cerrar sesión, cambiar de cuenta o recibir 401; los tokens nativos se guardan en SecureStore. Web guarda el token en almacenamiento local y requiere proteger el origen frente a XSS. El servidor siempre comprueba el token, la propiedad y la disponibilidad para cada escritura.
-
-Los iconos provisionales están en `client/public/icons` (192, 512 y 512 maskable). Sustituye también `client/assets/icon.png` para la app nativa, o modifica el SVG y ejecuta `node client/scripts/generate-icons.cjs` desde la raíz. Los iconos son recursos vectoriales propios, no imágenes generadas por IA.
-
-Guía técnica usada para la adaptación PWA: [Expo: Progressive web apps](https://docs.expo.dev/guides/progressive-web-apps/).
-
-## API
-
-Prefijo `/api`. Autenticación `Authorization: Bearer TOKEN`. Los errores responden `{ "error": "mensaje" }`. Fechas de entrada JSON en ISO 8601 con zona; la interfaz las captura en horario local y las convierte a UTC.
-
-| Método | Ruta                                                  | Permiso y función                                  |
-| ------ | ----------------------------------------------------- | -------------------------------------------------- |
-| GET    | /health                                               | Comprueba API y MySQL                              |
-| POST   | /auth/registro                                        | Público; nombre, correo, password, tipo_cliente    |
-| POST   | /auth/login                                           | Público; correo y password; limitación de intentos |
-| GET    | /auth/me                                              | Usuario actual                                     |
-| GET    | /habitaciones                                         | Público; filtro opcional huespedes                 |
-| GET    | /habitaciones/disponibles?entrada=&salida=&huespedes= | Público; fechas ISO con zona                       |
-| GET    | /habitaciones/:id                                     | Público; detalle                                   |
-| POST   | /habitaciones                                         | Admin; crear                                       |
-| PUT    | /habitaciones/:id                                     | Admin; actualizar                                  |
-| DELETE | /habitaciones/:id                                     | Admin; desactivar y conservar historial            |
-| PATCH  | /habitaciones/:id/condicion                           | Personal; disponible, limpieza o mantenimiento     |
-| GET    | /promociones                                          | Público; vigentes                                  |
-| POST   | /promociones                                          | Admin; crear                                       |
-| PUT    | /promociones/:id                                      | Admin; actualizar                                  |
-| DELETE | /promociones/:id                                      | Admin; desactivar                                  |
-| POST   | /reservaciones/cotizar                                | Autenticado; cálculo sin guardar                   |
-| POST   | /reservaciones                                        | Autenticado; crear reserva propia                  |
-| GET    | /reservaciones                                        | Cliente: propias; personal: todas                  |
-| GET    | /reservaciones/:id                                    | Propietario o personal                             |
-| PUT    | /reservaciones/:id                                    | Propietario o personal; recalcula importes         |
-| PATCH  | /reservaciones/:id/estado                             | Cancelar; personal: confirmar, entrada y salida    |
-| DELETE | /reservaciones/:id                                    | Admin; eliminación física salvo estancias en curso |
-| GET    | /clientes                                             | Personal; directorio de usuarios                   |
-| PATCH  | /usuarios/:id/validacion                              | Personal; booleano validado                        |
-| PATCH  | /usuarios/:id/rol                                     | Admin; cliente, recepcion o admin                  |
-| GET    | /admin/resumen                                        | Personal; ocupación, estados y entradas del día    |
-| GET    | /admin/habitaciones                                   | Personal; incluye inactivas                        |
-| GET    | /admin/promociones                                    | Admin; incluye inactivas y vencidas                |
-
-Cuerpo para cotizar, crear y editar:
-
-```json
-{
-  "id_habitacion": 1,
-  "fecha_hora_entrada": "2027-01-15T20:00:00Z",
-  "fecha_hora_salida": "2027-01-16T00:00:00Z",
-  "numero_huespedes": 2,
-  "alumnos_acompanantes": []
-}
+```powershell
+npm exec -w client -- expo export --platform android --platform ios --output-dir dist-native-check
 ```
 
-Transiciones: pendiente → confirmada/cancelada; confirmada → en_curso/cancelada; en_curso → finalizada. Clientes solo cancelan sus reservas pendientes o confirmadas. Para confirmar un grupo, el personal envía `alumnos_verificados: true` después de comprobar los acompañantes. La entrada marca la habitación ocupada; la salida la deja en limpieza.
+## Instalar y probar offline
 
-## Decisiones y alcance
+1. Abre la web publicada en Chrome/Edge y recorre habitaciones y promociones. Inicia sesión y carga Mis reservaciones.
+2. Instala desde el aviso de la app o el menú del navegador. Safari utiliza Compartir → Añadir a inicio. La disponibilidad del aviso depende del navegador.
+3. En DevTools activa Offline y recarga. El app shell, consultas ya guardadas y reservas cargadas pueden consultarse; la app muestra Sin conexión y deshabilita escrituras. Las reservas nunca se encolan para enviarse después.
+4. Vuelve a conectar y actualiza la lista para verificar disponibilidad real.
 
-- Se sustituyeron la aplicación DOM, Vite y su router por componentes React Native, Expo/Metro y React Navigation. Las dependencias `react` y `react-dom` son necesarias para el runtime de React Native y su destino web; no se deben renombrar ni sustituir literalmente.
-- Tarifa en MXN por hora iniciada, sin pagos, impuestos ni facturación. No se suman promociones. El servidor elige la mejor según perfil validado, vigencia y alumnos registrados. Guarda base, descuento y total.
-- Los horarios se guardan en UTC. Las entradas del día del panel usan UTC−6, horario de Ciudad de México. La UI muestra el horario del dispositivo.
-- El bloqueo de la fila de habitación con `SELECT FOR UPDATE` serializa las reservas concurrentes, incluso cuando todavía no existen reservas para ese cuarto. Una segunda consulta detecta traslapes dentro de la transacción y al confirmar. Intervalos adyacentes son válidos.
-- Se requiere que la condición actual sea disponible para crear o confirmar. Recepción debe liberar limpieza antes de nuevas estancias. Las ediciones solo se permiten antes de la entrada y restablecen la verificación de acompañantes.
-- Los registros nuevos quedan pendientes hasta la confirmación del personal. No hay correos transaccionales, recuperación automática de contraseña, pagos, alimentos ni integraciones externas. El enlace de recuperación explica el contacto presencial.
-- Las fotos son placeholders de Unsplash. En producción usa recursos propios con autorización. Los clientes y permisos se administran sin mostrar hashes ni contraseñas.
-- Consultar offline puede mostrar datos anteriores; solo el servidor garantiza disponibilidad actual. La cotización no aparta una habitación.
-- Para distribuir binarios, configura las credenciales de Apple/Google y el proceso de compilación de Expo. El repositorio incluye el cliente nativo; no incluye binarios firmados.
+Workbox precachea el shell; las imágenes usan stale-while-revalidate y las consultas públicas network-first. AsyncStorage conserva las consultas en todas las plataformas. La caché es un respaldo y puede contener información anterior.
 
-Consulta `VERIFICACION.md` para los resultados y límites de las comprobaciones realizadas en este entorno.
+## Cámara, notificaciones y vistas
 
-Para repetir la prueba real de la API después de inicializar la base y encender el servidor: `npm run test:integration`. Para verificar los bundles nativos sin firmar binarios: `npm exec -w client -- expo export --platform android --platform ios --output-dir dist-native-check`.
+La sección **Mi dispositivo** permite:
+
+- Pedir permiso y capturar una foto con la cámara. Se guarda exclusivamente en el dispositivo, se visualiza offline y se puede borrar.
+- Pedir permiso y mostrar una notificación local de prueba. Al crear o editar una reserva se muestra una confirmación si el usuario lo autorizó. No hay push remoto ni envío en segundo plano.
+- Consultar una vista de disponibilidad generada por PostgreSQL/Edge Functions, con hora del servidor y conteos remotos. Express también ofrece `/estado`, una página HTML generada en el servidor opcional.
+
+Los permisos requieren interacción del usuario. Las notificaciones web necesitan HTTPS, navegador compatible y service worker activo; en iOS pueden requerir instalar primero la PWA. La captura web depende del soporte del navegador y, en equipos de escritorio, puede abrir un selector de archivo. Prueba en un teléfono para evidenciar el uso de cámara física.
+
+## Reglas de reservación
+
+- MXN por hora iniciada. Salida posterior a entrada, entrada futura y capacidad suficiente.
+- Las reservas nuevas quedan pendientes. Cada creación/edición bloquea la fila de habitación con `FOR UPDATE`, consulta traslapes y recalcula importes en una sola transacción.
+- Estudiante validado: 10%; docente validado: 15%; docente validado con alumnos registrados: 25%. Porcentajes editables; se aplica la mejor promoción vigente sin acumular.
+- Se guardan base, descuento y total. La confirmación grupal exige verificación del personal.
+- Transiciones: pendiente → confirmada/cancelada; confirmada → en_curso/cancelada; en_curso → finalizada. La entrada marca ocupada y la salida deja limpieza.
+- Clientes solo acceden a sus reservas. Recepción consulta y opera todas; administración gestiona catálogo, promociones y permisos.
+- Cancelar conserva historial. Eliminar una reserva exige administración y no se permite durante una estancia en curso. Habitaciones y promociones se desactivan para preservar referencias.
+- Fechas ISO 8601 con zona, almacenadas en UTC. El panel usa America/Mexico_City para las entradas del día.
+
+## API REST
+
+Base: `https://ietisjrbwvqnfszrekpx.supabase.co/functions/v1/motel-api`. Para rutas privadas usa `Authorization: Bearer ACCESS_TOKEN`. Errores: `{ "error": "mensaje" }`.
+
+| Método      | Ruta                                                  | Acceso                                            |
+| ----------- | ----------------------------------------------------- | ------------------------------------------------- |
+| GET         | /health, /vista-servidor                              | Público                                           |
+| POST        | /auth/login, /auth/registro, /auth/refresh            | Público; Auth valida credenciales                 |
+| GET         | /auth/me                                              | Autenticado                                       |
+| POST        | /auth/logout                                          | Autenticado                                       |
+| GET         | /habitaciones, /habitaciones/:id                      | Público                                           |
+| GET         | /habitaciones/disponibles?entrada=&salida=&huespedes= | Público                                           |
+| POST        | /habitaciones                                         | Admin                                             |
+| PUT, DELETE | /habitaciones/:id                                     | Admin                                             |
+| PATCH       | /habitaciones/:id/condicion                           | Personal                                          |
+| GET         | /promociones                                          | Público, vigentes                                 |
+| POST        | /promociones                                          | Admin                                             |
+| PUT, DELETE | /promociones/:id                                      | Admin                                             |
+| POST        | /reservaciones/cotizar                                | Autenticado                                       |
+| GET, POST   | /reservaciones                                        | Propias o todas según rol; crear propia           |
+| GET, PUT    | /reservaciones/:id                                    | Propietario o personal                            |
+| PATCH       | /reservaciones/:id/estado                             | Cliente cancela; personal confirma/entrada/salida |
+| DELETE      | /reservaciones/:id                                    | Admin                                             |
+| GET         | /clientes, /admin/resumen, /admin/habitaciones        | Personal                                          |
+| GET         | /admin/promociones                                    | Admin                                             |
+| PATCH       | /usuarios/:id/validacion                              | Personal                                          |
+| PATCH       | /usuarios/:id/rol                                     | Admin                                             |
+
+## Publicación
+
+El workflow `Verificar y publicar PWA` instala con `npm ci`, ejecuta pruebas y TypeScript, compila con la ruta de GitHub Pages y despliega el artefacto. Los cambios se publican al subir a `main`. No contiene claves privadas. Las migraciones y Edge Functions se despliegan por separado a Supabase.
+
+La entrega académica Word, los guiones PDF y los accesos privados están en `output/`, fuera del repositorio público para no exponer matrículas ni credenciales. El MP4 debe grabarlo cada integrante, aparecer en cámara y durar de uno a dos minutos, en inglés.
+
+## Referencias
+
+- [Expo PWA](https://docs.expo.dev/guides/progressive-web-apps/)
+- [Supabase Auth getUser](https://supabase.com/docs/reference/javascript/auth-getuser)
+- [Supabase RLS](https://supabase.com/docs/guides/database/postgres/row-level-security)
+- [GitHub Pages con Actions](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)
+
+Consulta `VERIFICACION.md` para la evidencia ejecutada y las comprobaciones pendientes.

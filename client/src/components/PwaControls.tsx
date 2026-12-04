@@ -13,7 +13,7 @@ export function PwaControls() {
     window.addEventListener("beforeinstallprompt", prompt);
     if (!__DEV__)
       navigator.serviceWorker
-        .register("/sw.js")
+        .register((process.env.EXPO_PUBLIC_BASE_PATH || "") + "/sw.js")
         .then((reg) => {
           if (reg.waiting) setWaiting(reg.waiting);
           reg.addEventListener("updatefound", () => {

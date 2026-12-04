@@ -3,15 +3,31 @@ const { generateSW } = require("workbox-build");
 (async () => {
   const path = require("node:path");
   const out = path.resolve(__dirname, "../dist");
+  const base = (process.env.EXPO_PUBLIC_BASE_PATH || "").replace(/\/$/, "");
+  const manifest = JSON.parse(
+    await fs.readFile(path.join(out, "manifest.webmanifest"), "utf8"),
+  );
+  manifest.start_url = base + "/";
+  manifest.scope = base + "/";
+  manifest.icons = manifest.icons.map((icon) => ({
+    ...icon,
+    src: base + icon.src,
+  }));
+  await fs.writeFile(
+    path.join(out, "manifest.webmanifest"),
+    JSON.stringify(manifest),
+  );
   const file = path.join(out, "index.html");
   let html = await fs.readFile(file, "utf8");
   html = html
     .replace('<html lang="en">', '<html lang="es-MX">')
     .replace(
       "</head>",
-      '<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#39224F"><link rel="apple-touch-icon" href="/icons/icon-192.png"></head>',
+      `<link rel="manifest" href="${base}/manifest.webmanifest"><meta name="theme-color" content="#39224F"><link rel="apple-touch-icon" href="${base}/icons/icon-192.png"></head>`,
     );
   await fs.writeFile(file, html);
+  await fs.writeFile(path.join(out, "404.html"), html);
+  await fs.writeFile(path.join(out, ".nojekyll"), "");
   const result = await generateSW({
     globDirectory: out,
     globPatterns: ["**/*.{html,js,css,png,json,webmanifest}"],
@@ -19,7 +35,8 @@ const { generateSW } = require("workbox-build");
     maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
     clientsClaim: true,
     skipWaiting: false,
-    navigateFallback: "/index.html",
+    navigateFallback: base + "/index.html",
+    modifyURLPrefix: { "": base + "/" },
     navigateFallbackDenylist: [/^\/api\//],
     runtimeCaching: [
       {
@@ -31,7 +48,7 @@ const { generateSW } = require("workbox-build");
         },
       },
       {
-        urlPattern: /\/api\/(habitaciones|promociones)(\/|\?|$)/,
+        urlPattern: /\/(?:api|motel-api)\/(habitaciones|promociones)(\/|\?|$)/,
         handler: "NetworkFirst",
         options: {
           cacheName: "motel-public",
